@@ -12,6 +12,7 @@ import Link from "next/link";
 import { type ReactNode } from "react";
 import { cn } from "@/src/utils/tailwind";
 import { type RouteGroup } from "@/src/components/layouts/routes";
+import { useTranslations } from "next-intl";
 
 export type NavMainItem = {
   title: string;
@@ -59,6 +60,8 @@ export function NavMain({
     ungrouped: NavMainItem[];
   };
 }) {
+  const t = useTranslations("navigation.groups");
+
   return (
     <>
       <SidebarGroup>
@@ -88,7 +91,7 @@ export function NavMain({
       {items.grouped &&
         Object.entries(items.grouped).map(([group, items]) => (
           <SidebarGroup key={group}>
-            <SidebarGroupLabel>{group}</SidebarGroupLabel>
+            <SidebarGroupLabel>{t(group as RouteGroup)}</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
                 {items.map((item) => (

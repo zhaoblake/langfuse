@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
+import type * as z from "zod";
 import Head from "next/head";
 import { Button } from "@/src/components/ui/button";
 import {
@@ -25,19 +25,9 @@ import { isEmailVerifiedWithinCutoff } from "@/src/features/auth-credentials/lib
 import Link from "next/link";
 import { ErrorPage } from "@/src/components/error-page";
 import { usePostHogClientCapture } from "@/src/features/posthog-analytics/usePostHogClientCapture";
-import { passwordSchema } from "@/src/features/auth/lib/signupSchema";
 import { useLangfuseCloudRegion } from "@/src/features/organizations/hooks";
-
-const resetPasswordSchema = z
-  .object({
-    email: z.email(),
-    password: passwordSchema,
-    confirmPassword: passwordSchema,
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords do not match",
-    path: ["confirmPassword"],
-  });
+import { useTranslations } from "next-intl";
+import { createResetPasswordSchema } from "@/src/features/auth/lib/signupSchema";
 
 export function ResetPasswordPage({
   passwordResetAvailable,
@@ -46,6 +36,9 @@ export function ResetPasswordPage({
 }) {
   const session = useSession();
   const router = useRouter();
+  const t = useTranslations("auth.resetPassword");
+  const tCommon = useTranslations("common");
+  const tValidation = useTranslations("validation");
   const { isLangfuseCloud, region } = useLangfuseCloudRegion();
   const [formError, setFormError] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
@@ -61,6 +54,12 @@ export function ResetPasswordPage({
   const emailVerified = isEmailVerifiedWithinCutoff(
     session.data?.user?.emailVerified,
   );
+
+  const resetPasswordSchema = createResetPasswordSchema({
+    passwordMin: tValidation("passwordMin"),
+    passwordSecure: tValidation("passwordSecure"),
+    passwordMismatch: tValidation("passwordMismatch"),
+  });
 
   const form = useForm({
     resolver: zodResolver(resetPasswordSchema),
@@ -102,7 +101,7 @@ export function ResetPasswordPage({
           setFormError(error.message);
         } else {
           console.error(error);
-          setFormError("An unknown error occurred");
+          setFormError(t("unknownError"));
         }
       });
   }
@@ -110,21 +109,19 @@ export function ResetPasswordPage({
   if (!passwordResetAvailable)
     return (
       <ErrorPage
-        title="Not available"
-        message="Password reset is not configured on this instance"
+        title={t("notAvailableTitle")}
+        message={t("notAvailableMessage")}
         additionalButton={{
-          label: "Setup instructions",
+          label: t("setupInstructions"),
           href: "https://langfuse.com/self-hosting/security/authentication-and-sso#auth-email-password",
         }}
       />
     );
 
-  const title = isSetMode ? "Set your password" : "Reset your password";
-  const pageTitle = isSetMode ? "Set Password" : "Reset Password";
-  const submitLabel = isSetMode ? "Set password" : "Update Password";
-  const successMessage = isSetMode
-    ? "Password set successfully. Redirecting ..."
-    : "Password successfully updated. Redirecting ...";
+  const title = isSetMode ? t("setTitle") : t("resetTitle");
+  const pageTitle = isSetMode ? t("setPageTitle") : t("resetPageTitle");
+  const submitLabel = isSetMode ? t("setSubmit") : t("updateSubmit");
+  const successMessage = isSetMode ? t("setSuccess") : t("updateSuccess");
 
   return (
     <>
@@ -144,7 +141,7 @@ export function ResetPasswordPage({
               <Button asChild variant="ghost">
                 <Link href="/auth/sign-in">
                   <ArrowLeft className="mr-2 h-3 w-3" />
-                  Back to sign in
+                  {t("backToSignIn")}
                 </Link>
               </Button>
             </div>
@@ -163,7 +160,7 @@ export function ResetPasswordPage({
                   name="email"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Email</FormLabel>
+                      <FormLabel>{tCommon("email")}</FormLabel>
                       <FormControl>
                         <div className="relative">
                           <Input
@@ -174,7 +171,7 @@ export function ResetPasswordPage({
                             {...field}
                           />
                           {emailVerified.verified && (
-                            <span title="Email verified">
+                            <span title={t("emailVerified")}>
                               <ShieldCheck className="text-muted-green absolute top-1/2 right-3 h-5 w-5 -translate-y-1/2 transform" />
                             </span>
                           )}
@@ -192,7 +189,9 @@ export function ResetPasswordPage({
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>
-                            {isSetMode ? "Password" : "New Password"}
+                            {isSetMode
+                              ? tCommon("password")
+                              : tCommon("newPassword")}
                           </FormLabel>
                           <FormControl>
                             <PasswordInput
@@ -211,8 +210,8 @@ export function ResetPasswordPage({
                         <FormItem>
                           <FormLabel>
                             {isSetMode
-                              ? "Confirm Password"
-                              : "Confirm New Password"}
+                              ? tCommon("confirmPassword")
+                              : tCommon("confirmNewPassword")}
                           </FormLabel>
                           <FormControl>
                             <PasswordInput
@@ -272,13 +271,13 @@ export function ResetPasswordPage({
         </div>
         {!isSetMode && session.status !== "authenticated" && (
           <div className="text-muted-foreground mx-auto mt-10 max-w-lg text-center text-xs">
-            You will only receive an email if an account with this email exists
-            and you have signed up with email and password. If you used an
-            authentication provider like Google, Gitlab, Okta, or GitHub, please{" "}
-            <Link href="/auth/sign-in" className="underline">
-              sign in
-            </Link>
-            .
+            {t.rich("infoBeforeSignIn", {
+              signIn: (chunks) => (
+                <Link href="/auth/sign-in" className="underline">
+                  {chunks}
+                </Link>
+              ),
+            })}
           </div>
         )}
       </div>

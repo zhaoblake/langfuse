@@ -45,13 +45,15 @@ import { AuthProviderButton } from "@/src/features/auth/components/AuthProviderB
 import { cn } from "@/src/utils/tailwind";
 import { useLangfuseCloudRegion } from "@/src/features/organizations/hooks";
 import { getSafeRedirectPath } from "@/src/utils/redirect";
+import { useTranslations } from "next-intl";
 
-const credentialAuthForm = z.object({
-  email: z.email(),
-  password: z.string().min(8, {
-    message: "Password must be at least 8 characters long",
-  }),
-});
+const createCredentialAuthForm = (messages: { passwordMin: string }) =>
+  z.object({
+    email: z.email(),
+    password: z.string().min(8, {
+      message: messages.passwordMin,
+    }),
+  });
 
 // Also used in src/pages/auth/sign-up.tsx
 export type PageProps = {
@@ -199,6 +201,9 @@ export function SSOButtons({
   onProviderSelect?: (provider: NextAuthProvider) => void;
 }) {
   const capture = usePostHogClientCapture();
+  const t = useTranslations("auth.signIn");
+  const tSignUp = useTranslations("auth.signUp");
+  const tSso = useTranslations("auth.sso");
   const [providerSigningIn, setProviderSigningIn] =
     useState<NextAuthProvider | null>(null);
 
@@ -227,6 +232,10 @@ export function SSOButtons({
 
   // Only show separator if credentials are enabled (for sign-in) or if action is sign-up (which always has the form)
   const showSeparator = authProviders.credentials || action !== "sign in";
+  const actionLabel =
+    action === "sign in"
+      ? t("submit").toLowerCase()
+      : tSignUp("submit").toLowerCase();
 
   return (
     // any authprovider from props is enabled
@@ -239,7 +248,7 @@ export function SSOButtons({
             <div className="border-border my-6 border-t"></div>
           ) : (
             <div className="text-muted-foreground my-6 text-center text-xs">
-              or {action} with
+              {tSso("separator", { action: actionLabel })}
             </div>
           )
         ) : null}
@@ -431,7 +440,7 @@ export function SSOButtons({
                 label="WorkOS (organization)"
                 onClick={() => {
                   const organization = window.prompt(
-                    "Please enter your organization ID",
+                    tSso("organizationPrompt"),
                   );
                   if (organization) {
                     capture("sign_in:button_click", { provider: "workos" });
@@ -450,9 +459,7 @@ export function SSOButtons({
                 icon={<Code className="mr-3" size={18} />}
                 label="WorkOS (connection)"
                 onClick={() => {
-                  const connection = window.prompt(
-                    "Please enter your connection ID",
-                  );
+                  const connection = window.prompt(tSso("connectionPrompt"));
                   if (connection) {
                     capture("sign_in:button_click", { provider: "workos" });
                     onProviderSelect?.("workos");
@@ -526,10 +533,9 @@ export function useHuggingFaceRedirect(runningOnHuggingFaceSpaces: boolean) {
 const signInErrors = [
   {
     code: "OAuthAccountNotLinked",
-    description:
-      "Please sign in with the same provider (e.g. Google, GitHub, Azure AD, etc.) that you used to create this account.",
+    descriptionKey: "oauthAccountNotLinked",
   },
-];
+] as const;
 
 export default function SignIn({
   authProviders,
@@ -537,6 +543,10 @@ export default function SignIn({
   runningOnHuggingFaceSpaces,
 }: PageProps) {
   const router = useRouter();
+  const t = useTranslations("auth.signIn");
+  const tCommon = useTranslations("common");
+  const tPrivacy = useTranslations("auth.privacy");
+  const tValidation = useTranslations("validation");
   useHuggingFaceRedirect(runningOnHuggingFaceSpaces);
 
   // handle NextAuth error codes: https://next-auth.js.org/configuration/pages#sign-in-page
@@ -550,10 +560,14 @@ export default function SignIn({
       : null;
 
   // Use error_description from IdP if available, otherwise use mapped error or error code
+  const mappedSignInError = signInErrors.find(
+    (error) => error.code === nextAuthError,
+  );
   const errorMessage = nextAuthErrorDescription
     ? nextAuthErrorDescription
-    : (signInErrors.find((e) => e.code === nextAuthError)?.description ??
-      nextAuthError);
+    : mappedSignInError
+      ? t(mappedSignInError.descriptionKey)
+      : nextAuthError;
 
   useEffect(() => {
     // log unexpected sign in errors to Sentry
@@ -601,6 +615,9 @@ export default function SignIn({
     : undefined;
 
   // Credentials
+  const credentialAuthForm = createCredentialAuthForm({
+    passwordMin: tValidation("passwordMin"),
+  });
   const credentialsForm = useForm({
     resolver: zodResolver(credentialAuthForm),
     defaultValues: {
@@ -625,7 +642,7 @@ export default function SignIn({
         redirect: false,
       });
       if (result === undefined) {
-        setCredentialsFormError("An unexpected error occurred.");
+        setCredentialsFormError(t("unexpectedError"));
         captureException(new Error("Sign in result is undefined"));
       } else if (!result.ok) {
         if (!result.error) {
@@ -635,14 +652,12 @@ export default function SignIn({
             ),
           );
         }
-        setCredentialsFormError(
-          result?.error ?? "An unexpected error occurred.",
-        );
+        setCredentialsFormError(result?.error ?? t("unexpectedError"));
       }
     } catch (error) {
       captureException(error);
       console.error(error);
-      setCredentialsFormError("An unexpected error occurred.");
+      setCredentialsFormError(t("unexpectedError"));
     }
   }
 
@@ -664,7 +679,7 @@ export default function SignIn({
     const email = emailSchema.safeParse(credentialsForm.getValues("email"));
     if (!email.success) {
       credentialsForm.setError("email", {
-        message: "Invalid email address",
+        message: t("invalidEmail"),
       });
       setContinueLoading(false);
       return;
@@ -711,9 +726,7 @@ export default function SignIn({
       }, 100);
     } catch (error) {
       console.error(error);
-      setCredentialsFormError(
-        "Unable to check SSO configuration. Please try again.",
-      );
+      setCredentialsFormError(t("ssoCheckFailed"));
     } finally {
       setContinueLoading(false);
     }
@@ -722,25 +735,24 @@ export default function SignIn({
   return (
     <>
       <Head>
-        <title>Sign in | Langfuse</title>
+        <title>{t("pageTitle")} | Langfuse</title>
       </Head>
       <div className="flex flex-1 flex-col py-6 sm:min-h-full sm:justify-center sm:px-6 sm:py-12 lg:px-8">
         <div className="sm:mx-auto sm:w-full sm:max-w-md">
           <LangfuseIcon className="mx-auto" />
           <h2 className="text-primary mt-4 text-center text-2xl leading-9 font-bold tracking-tight">
-            Sign in to your account
+            {t("headline")}
           </h2>
         </div>
 
         {isLangfuseCloud && (
           <div className="bg-card mt-4 -mb-4 rounded-lg p-3 text-center text-sm sm:mx-auto sm:w-full sm:max-w-[480px] sm:rounded-lg sm:px-6">
-            If you are experiencing issues signing in, please force refresh this
-            page (CMD + SHIFT + R) or clear your browser cache.{" "}
+            {t("cloudIssue")}{" "}
             <a
               href="mailto:support@langfuse.com"
               className="text-primary-accent hover:text-hover-primary-accent cursor-pointer text-xs font-medium whitespace-nowrap"
             >
-              (contact us)
+              {t("contactUs")}
             </a>
           </div>
         )}
@@ -770,7 +782,7 @@ export default function SignIn({
                       name="email"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Email</FormLabel>
+                          <FormLabel>{tCommon("email")}</FormLabel>
                           <FormControl>
                             <Input
                               placeholder="jsdoe@example.com"
@@ -792,14 +804,14 @@ export default function SignIn({
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel>
-                              Password{" "}
+                              {tCommon("password")}{" "}
                               <Link
                                 href="/auth/reset-password"
                                 className="text-primary-accent hover:text-hover-primary-accent ml-1 text-xs"
                                 tabIndex={-1}
-                                title="What is this?"
+                                title={t("forgotPassword")}
                               >
-                                (forgot password?)
+                                {t("forgotPassword")}
                               </Link>
                             </FormLabel>
                             <FormControl>
@@ -827,7 +839,7 @@ export default function SignIn({
                       }
                       data-testid="submit-email-password-sign-in-form"
                     >
-                      {showPasswordStep ? "Sign in" : "Continue"}
+                      {showPasswordStep ? t("submit") : tCommon("continue")}
                     </Button>
                   </form>
                 </Form>
@@ -840,7 +852,7 @@ export default function SignIn({
                       : "hidden",
                   )}
                 >
-                  Last used
+                  {t("lastUsed")}
                 </div>
               </div>
             )}
@@ -848,9 +860,7 @@ export default function SignIn({
               <div className="text-destructive text-center text-sm font-medium">
                 {credentialsFormError}
                 <br />
-                Contact support if this error is unexpected.{" "}
-                {isLangfuseCloud &&
-                  "Make sure you are using the correct cloud data region."}
+                {t("contactSupport")} {isLangfuseCloud && t("correctRegion")}
               </div>
             ) : null}
             <SSOButtons
@@ -864,17 +874,17 @@ export default function SignIn({
           env.NEXT_PUBLIC_SIGN_UP_DISABLED !== "true" &&
           authProviders.credentials ? (
             <p className="text-muted-foreground mt-10 text-center text-sm">
-              No account yet?{" "}
+              {t("noAccount")}{" "}
               <Link
                 href={`/auth/sign-up${router.asPath.includes("?") ? router.asPath.substring(router.asPath.indexOf("?")) : ""}`}
                 className="text-primary-accent hover:text-hover-primary-accent leading-6 font-semibold"
               >
-                Sign up
+                {t("signUp")}
               </Link>
             </p>
           ) : null}
         </div>
-        <CloudPrivacyNotice action="signing in" />
+        <CloudPrivacyNotice action={tPrivacy("signingIn")} />
       </div>
     </>
   );

@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { captureException } from "@sentry/nextjs";
 import { stripBasePath } from "@/src/utils/redirect";
+import { useTranslations } from "next-intl";
 
 export const ErrorPage = ({
   title = "Error",
@@ -26,6 +27,7 @@ export const ErrorPage = ({
 }) => {
   const session = useSession();
   const router = useRouter();
+  const t = useTranslations("common");
   const newTargetPath = stripBasePath(router.asPath || "/");
   // Only include targetPath if it's not the root (since "/" is the default anyway)
   const targetPathQuery =
@@ -43,7 +45,7 @@ export const ErrorPage = ({
           <Button
             onClick={() => void router.push(`/auth/sign-in${targetPathQuery}`)}
           >
-            Sign In
+            {t("signIn")}
           </Button>
         ) : null}
         {additionalButton ? (

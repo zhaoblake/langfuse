@@ -1,5 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { SidebarNotifications } from "./sidebar-notifications";
+import { NextIntlClientProvider } from "next-intl";
+import { getMessages } from "@/src/features/i18n/messages";
 
 vi.mock("../useLocalStorage", () => ({
   __esModule: true,
@@ -8,7 +10,11 @@ vi.mock("../useLocalStorage", () => ({
 
 describe("SidebarNotifications", () => {
   it("renders the GitHub stars badge with social style query params", () => {
-    render(<SidebarNotifications />);
+    render(
+      <NextIntlClientProvider locale="en" messages={getMessages("en")}>
+        <SidebarNotifications />
+      </NextIntlClientProvider>,
+    );
 
     const badge = screen.getByAltText("Langfuse GitHub stars");
     const src = badge.getAttribute("src");

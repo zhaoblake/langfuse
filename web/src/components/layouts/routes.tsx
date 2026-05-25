@@ -33,6 +33,8 @@ import { useCommandMenu } from "@/src/features/command-k-menu/CommandMenuProvide
 import { usePostHogClientCapture } from "@/src/features/posthog-analytics/usePostHogClientCapture";
 import { CloudStatusMenu } from "@/src/features/cloud-status-notification/components/CloudStatusMenu";
 import { type ProductModule } from "@/src/ee/features/ui-customization/productModuleSchema";
+import type { AppMessages } from "@/src/features/i18n/messages";
+import { useTranslations } from "next-intl";
 
 export enum RouteSection {
   Main = "main",
@@ -47,6 +49,8 @@ export enum RouteGroup {
 
 export type Route = {
   title: string;
+  i18nKey?: keyof AppMessages["navigation"]["routes"];
+  labelI18nKey?: keyof AppMessages["navigation"]["labels"];
   menuNode?: ReactNode;
   featureFlag?: Flag;
   label?: string | ReactNode;
@@ -68,6 +72,7 @@ export type Route = {
 export const ROUTES: Route[] = [
   {
     title: "Go to...",
+    i18nKey: "goTo",
     pathname: "", // Empty pathname since this is a dropdown
     icon: Search,
     menuNode: <CommandMenuTrigger />,
@@ -75,6 +80,7 @@ export const ROUTES: Route[] = [
   },
   {
     title: "Organizations",
+    i18nKey: "organizations",
     pathname: "/",
     icon: Grid2X2,
     show: ({ organization }) => organization === undefined,
@@ -82,18 +88,21 @@ export const ROUTES: Route[] = [
   },
   {
     title: "Projects",
+    i18nKey: "projects",
     pathname: "/organization/[organizationId]",
     icon: Grid2X2,
     section: RouteSection.Main,
   },
   {
     title: "Home",
+    i18nKey: "home",
     pathname: `/project/[projectId]`,
     icon: Home,
     section: RouteSection.Main,
   },
   {
     title: "Dashboards",
+    i18nKey: "dashboards",
     pathname: `/project/[projectId]/dashboards`,
     icon: LayoutDashboard,
     productModule: "dashboards",
@@ -101,6 +110,7 @@ export const ROUTES: Route[] = [
   },
   {
     title: "Tracing",
+    i18nKey: "tracing",
     icon: ListTree,
     productModule: "tracing",
     group: RouteGroup.Observability,
@@ -109,6 +119,7 @@ export const ROUTES: Route[] = [
   },
   {
     title: "Sessions",
+    i18nKey: "sessions",
     icon: Clock,
     productModule: "tracing",
     group: RouteGroup.Observability,
@@ -117,6 +128,7 @@ export const ROUTES: Route[] = [
   },
   {
     title: "Users",
+    i18nKey: "users",
     pathname: `/project/[projectId]/users`,
     icon: UsersIcon,
     productModule: "tracing",
@@ -125,6 +137,7 @@ export const ROUTES: Route[] = [
   },
   {
     title: "Prompts",
+    i18nKey: "prompts",
     pathname: "/project/[projectId]/prompts",
     icon: FileJson,
     projectRbacScopes: ["prompts:read"],
@@ -134,6 +147,7 @@ export const ROUTES: Route[] = [
   },
   {
     title: "Playground",
+    i18nKey: "playground",
     pathname: "/project/[projectId]/playground",
     icon: TerminalIcon,
     productModule: "playground",
@@ -142,6 +156,7 @@ export const ROUTES: Route[] = [
   },
   {
     title: "Scores",
+    i18nKey: "scores",
     pathname: `/project/[projectId]/scores`,
     group: RouteGroup.Evaluation,
     section: RouteSection.Main,
@@ -149,6 +164,7 @@ export const ROUTES: Route[] = [
   },
   {
     title: "LLM-as-a-Judge",
+    i18nKey: "llmAsAJudge",
     icon: Lightbulb,
     productModule: "evaluation",
     projectRbacScopes: ["evalJob:read"],
@@ -158,6 +174,7 @@ export const ROUTES: Route[] = [
   },
   {
     title: "Human Annotation",
+    i18nKey: "humanAnnotation",
     pathname: `/project/[projectId]/annotation-queues`,
     projectRbacScopes: ["annotationQueues:read"],
     group: RouteGroup.Evaluation,
@@ -166,6 +183,7 @@ export const ROUTES: Route[] = [
   },
   {
     title: "Datasets",
+    i18nKey: "datasets",
     pathname: `/project/[projectId]/datasets`,
     icon: Database,
     productModule: "datasets",
@@ -174,15 +192,18 @@ export const ROUTES: Route[] = [
   },
   {
     title: "Experiments",
+    i18nKey: "experiments",
     pathname: `/project/[projectId]/experiments`,
     icon: Beaker,
     featureFlag: "experimentsV4Enabled",
     group: RouteGroup.Evaluation,
     section: RouteSection.Main,
     label: "Beta",
+    labelI18nKey: "beta",
   },
   {
     title: "Upgrade",
+    i18nKey: "upgrade",
     icon: Sparkle,
     pathname: "/project/[projectId]/settings/billing",
     section: RouteSection.Secondary,
@@ -192,6 +213,7 @@ export const ROUTES: Route[] = [
   },
   {
     title: "Upgrade",
+    i18nKey: "upgrade",
     icon: Sparkle,
     pathname: "/organization/[organizationId]/settings/billing",
     section: RouteSection.Secondary,
@@ -201,12 +223,14 @@ export const ROUTES: Route[] = [
   },
   {
     title: "Cloud Status",
+    i18nKey: "cloudStatus",
     section: RouteSection.Secondary,
     pathname: "",
     menuNode: <CloudStatusMenu />,
   },
   {
     title: "Preview (fast)",
+    i18nKey: "previewFast",
     pathname: "",
     section: RouteSection.Secondary,
     featureFlag: "v4BetaToggleVisible",
@@ -214,24 +238,28 @@ export const ROUTES: Route[] = [
   },
   {
     title: "Settings",
+    i18nKey: "settings",
     pathname: "/project/[projectId]/settings",
     icon: Settings,
     section: RouteSection.Secondary,
   },
   {
     title: "Settings",
+    i18nKey: "settings",
     pathname: "/organization/[organizationId]/settings",
     icon: Settings,
     section: RouteSection.Secondary,
   },
   {
     title: "Book a call",
+    i18nKey: "bookACall",
     section: RouteSection.Secondary,
     pathname: "",
     menuNode: <BookACallButton />,
   },
   {
     title: "AI Assistant",
+    i18nKey: "aiAssistant",
     section: RouteSection.Secondary,
     pathname: "",
     featureFlag: "inAppAgent",
@@ -240,6 +268,7 @@ export const ROUTES: Route[] = [
   },
   {
     title: "Support",
+    i18nKey: "support",
     icon: LifeBuoy,
     section: RouteSection.Secondary,
     pathname: "", // Empty pathname since this is a dropdown
@@ -250,6 +279,7 @@ export const ROUTES: Route[] = [
 function CommandMenuTrigger() {
   const { setOpen } = useCommandMenu();
   const capture = usePostHogClientCapture();
+  const t = useTranslations("navigation.routes");
 
   return (
     <SidebarMenuButton
@@ -262,7 +292,7 @@ function CommandMenuTrigger() {
       className="whitespace-nowrap"
     >
       <Search className="h-4 w-4" />
-      Go to...
+      {t("goTo")}
       <kbd className="pointer-events-none ml-auto inline-flex h-5 items-center gap-1 rounded-md border px-1.5 font-mono text-[10px] select-none">
         {navigator.userAgent.includes("Mac") ? (
           <span className="text-[12px]">⌘</span>

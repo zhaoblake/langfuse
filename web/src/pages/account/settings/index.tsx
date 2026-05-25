@@ -33,17 +33,30 @@ import Link from "next/link";
 import { showSuccessToast } from "@/src/features/notifications/showSuccessToast";
 import { showErrorToast } from "@/src/features/notifications/showErrorToast";
 import { env } from "@/src/env.mjs";
+import { useTranslations } from "next-intl";
 
-const displayNameSchema = z.object({
-  name: StringNoHTML.min(1, "Name cannot be empty").max(
-    100,
-    "Name must be at most 100 characters",
-  ),
-});
+const createDisplayNameSchema = (messages: {
+  displayNameRequired: string;
+  displayNameMax: string;
+}) =>
+  z.object({
+    name: StringNoHTML.min(1, messages.displayNameRequired).max(
+      100,
+      messages.displayNameMax,
+    ),
+  });
 
 function UpdateDisplayName() {
   const { data: session, update: updateSession } = useSession();
   const utils = api.useUtils();
+  const t = useTranslations("accountSettings");
+  const tCommon = useTranslations("common");
+  const tValidation = useTranslations("validation");
+
+  const displayNameSchema = createDisplayNameSchema({
+    displayNameRequired: tValidation("displayNameRequired"),
+    displayNameMax: tValidation("displayNameMax"),
+  });
 
   const form = useForm({
     resolver: zodResolver(displayNameSchema),
@@ -58,8 +71,8 @@ function UpdateDisplayName() {
       await utils.invalidate();
       form.reset();
       showSuccessToast({
-        title: "Display Name Updated",
-        description: "Your display name has been successfully updated.",
+        title: t("displayNameUpdatedTitle"),
+        description: t("displayNameUpdatedDescription"),
       });
     },
     onError: (error) => form.setError("name", { message: error.message }),
@@ -71,20 +84,20 @@ function UpdateDisplayName() {
 
   return (
     <div>
-      <Header title="Display Name" />
+      <Header title={t("displayName")} />
       <Card className="p-3">
         {form.getValues().name !== "" ? (
           <p className="text-primary mb-4 text-sm">
-            Your display name will be updated from &quot;
-            {session?.user?.name ?? ""}
-            &quot; to &quot;
-            <b>{form.watch().name}</b>&quot;.
+            {t("displayNamePending", {
+              currentName: session?.user?.name ?? "",
+              newName: form.watch().name,
+            })}
           </p>
         ) : (
           <p className="text-primary mb-4 text-sm">
-            Your display name is currently &quot;
-            <b>{session?.user?.name ?? ""}</b>
-            &quot;.
+            {t("displayNameCurrent", {
+              name: session?.user?.name ?? "",
+            })}
           </p>
         )}
         <Form {...form}>
@@ -112,7 +125,7 @@ function UpdateDisplayName() {
               disabled={form.getValues().name === ""}
               className="mt-4"
             >
-              Save
+              {tCommon("save")}
             </Button>
           </form>
         </Form>
@@ -123,6 +136,7 @@ function UpdateDisplayName() {
 
 function DeleteAccountButton() {
   const { data: session } = useSession();
+  const t = useTranslations("accountSettings");
   const userEmail = session?.user?.email ?? "";
 
   const { data: canDeleteData } = api.userAccount.checkCanDelete.useQuery();
@@ -130,7 +144,7 @@ function DeleteAccountButton() {
 
   const formSchema = z.object({
     email: z.string().refine((val) => val === userEmail, {
-      message: `Please enter your email address: ${userEmail}`,
+      message: t("emailConfirmError", { email: userEmail }),
     }),
   });
 
@@ -149,16 +163,16 @@ function DeleteAccountButton() {
     try {
       await deleteAccount.mutateAsync();
       showSuccessToast({
-        title: "Account Deleted",
-        description: "Your account has been successfully deleted.",
+        title: t("deleteSuccessTitle"),
+        description: t("deleteSuccessDescription"),
       });
       await new Promise((resolve) => setTimeout(resolve, 2000));
       await signOut();
     } catch (error) {
       console.error(error);
       showErrorToast(
-        "Failed to Delete Account",
-        error instanceof Error ? error.message : "An unexpected error occurred",
+        t("deleteFailedTitle"),
+        error instanceof Error ? error.message : t("unexpectedError"),
       );
     }
   };
@@ -166,20 +180,17 @@ function DeleteAccountButton() {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="destructive-secondary">Delete Account</Button>
+        <Button variant="destructive-secondary">{t("deleteAccount")}</Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle className="text-lg font-semibold">
-            Delete Account
+            {t("deleteAccount")}
           </DialogTitle>
           <DialogDescription>
             {!canDelete && blockingOrganizations.length > 0 ? (
               <div>
-                <p className="mb-2">
-                  You cannot delete your account because you are the last owner
-                  of the following organization(s):
-                </p>
+                <p className="mb-2">{t("deleteBlocked")}</p>
                 <ul className="list-inside list-disc space-y-1">
                   {blockingOrganizations.map((org) => (
                     <li key={org.id}>
@@ -192,13 +203,10 @@ function DeleteAccountButton() {
                     </li>
                   ))}
                 </ul>
-                <p className="mt-2">
-                  Please add another owner or delete these organizations before
-                  deleting your account.
-                </p>
+                <p className="mt-2">{t("deleteBlockedAction")}</p>
               </div>
             ) : (
-              `To confirm, type your email address "${userEmail}" in the input box`
+              t("deleteConfirm", { email: userEmail })
             )}
           </DialogDescription>
         </DialogHeader>
@@ -228,7 +236,7 @@ function DeleteAccountButton() {
                 disabled={!canDelete}
                 className="w-full"
               >
-                Delete Account
+                {t("deleteAccount")}
               </Button>
             </DialogFooter>
           </form>
@@ -247,14 +255,39 @@ type AccountSettingsPage = {
 
 export function useAccountSettingsPages(): AccountSettingsPage[] {
   const { data: session } = useSession();
+  const t = useTranslations("accountSettings");
   const userEmail = session?.user?.email ?? "";
 
-  return getAccountSettingsPages(userEmail);
+  return getAccountSettingsPages({
+    labels: {
+      general: t("general"),
+      email: t("email"),
+      emailAddress: t("emailAddress", { email: userEmail }),
+      password: t("password"),
+      passwordDescription: t("passwordDescription"),
+      changePassword: t("changePassword"),
+      dangerDeleteTitle: t("dangerDeleteTitle"),
+      dangerDeleteDescription: t("dangerDeleteDescription"),
+    },
+  });
 }
 
-const getAccountSettingsPages = (userEmail: string): AccountSettingsPage[] => [
+const getAccountSettingsPages = ({
+  labels,
+}: {
+  labels: {
+    general: string;
+    email: string;
+    emailAddress: string;
+    password: string;
+    passwordDescription: string;
+    changePassword: string;
+    dangerDeleteTitle: string;
+    dangerDeleteDescription: string;
+  };
+}): AccountSettingsPage[] => [
   {
-    title: "General",
+    title: labels.general,
     slug: "index",
     cmdKKeywords: [
       "account",
@@ -270,27 +303,23 @@ const getAccountSettingsPages = (userEmail: string): AccountSettingsPage[] => [
     content: (
       <div className="flex flex-col gap-6">
         <div>
-          <Header title="Email" />
+          <Header title={labels.email} />
           <Card className="p-3">
-            <p className="text-primary text-sm">
-              Your email address: <b>{userEmail}</b>
-            </p>
+            <p className="text-primary text-sm">{labels.emailAddress}</p>
           </Card>
         </div>
         <UpdateDisplayName />
         <div>
-          <Header title="Password" />
+          <Header title={labels.password} />
           <Card className="p-3">
             <p className="text-primary mb-4 text-sm">
-              To change your password, we will send you a secure link to your
-              email address. Click the button below to start the password reset
-              process.
+              {labels.passwordDescription}
             </p>
             <Button asChild variant="secondary">
               <Link
                 href={`${env.NEXT_PUBLIC_BASE_PATH ?? ""}/auth/reset-password`}
               >
-                Change Password
+                {labels.changePassword}
               </Link>
             </Button>
           </Card>
@@ -298,9 +327,8 @@ const getAccountSettingsPages = (userEmail: string): AccountSettingsPage[] => [
         <SettingsDangerZone
           items={[
             {
-              title: "Delete your account",
-              description:
-                "You can delete your account if you are not the last owner of any organization. If you are the last owner, please add another owner or delete the organization and all projects first.",
+              title: labels.dangerDeleteTitle,
+              description: labels.dangerDeleteDescription,
               button: <DeleteAccountButton />,
             },
           ]}
@@ -311,16 +339,14 @@ const getAccountSettingsPages = (userEmail: string): AccountSettingsPage[] => [
 ];
 
 export default function AccountSettingsPage() {
-  const { data: session } = useSession();
+  const t = useTranslations("accountSettings");
   const router = useRouter();
-  const userEmail = session?.user?.email ?? "";
-
-  const pages = getAccountSettingsPages(userEmail);
+  const pages = useAccountSettingsPages();
 
   return (
     <ContainerPage
       headerProps={{
-        title: "Account Settings",
+        title: t("pageTitle"),
       }}
     >
       <PagedSettingsContainer

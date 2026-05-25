@@ -18,6 +18,7 @@ import {
 } from "@/src/components/ui/dialog";
 import { useLangfuseCloudRegion } from "@/src/features/organizations/hooks";
 import { getAvailableCloudRegionOptions } from "@/src/features/organizations/cloudRegions";
+import { useTranslations } from "next-intl";
 
 export function CloudRegionSwitch({
   isSignUpPage,
@@ -26,6 +27,7 @@ export function CloudRegionSwitch({
 }) {
   const capture = usePostHogClientCapture();
   const { isLangfuseCloud, region: cloudRegion } = useLangfuseCloudRegion();
+  const t = useTranslations("auth.cloudRegion");
   const regions = getAvailableCloudRegionOptions(
     env.NEXT_PUBLIC_LANGFUSE_CLOUD_REGION ?? cloudRegion,
   );
@@ -39,13 +41,11 @@ export function CloudRegionSwitch({
       <div className="flex w-full flex-col gap-2">
         <div>
           <span className="text-sm leading-none font-medium">
-            Data Region
+            {t("dataRegion")}
             <DataRegionInfo />
           </span>
           {isSignUpPage && cloudRegion === "HIPAA" ? (
-            <p className="text-muted-foreground text-xs">
-              Demo project is not available in the HIPAA data region.
-            </p>
+            <p className="text-muted-foreground text-xs">{t("hipaaNoDemo")}</p>
           ) : null}
         </div>
         <Select
@@ -83,15 +83,14 @@ export function CloudRegionSwitch({
         {cloudRegion === "HIPAA" && (
           <div className="bg-muted/50 text-muted-foreground mt-2 rounded-md p-3 text-xs">
             <p>
-              The Business Associate Agreement (BAA) is only effective on the
-              Cloud Pro and Teams plans.{" "}
+              {t("hipaaBaa")}{" "}
               <a
                 href="https://langfuse.com/security/hipaa"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-primary-accent hover:text-hover-primary-accent underline"
               >
-                Learn more about HIPAA compliance →
+                {t("hipaaLearnMore")} →
               </a>
             </p>
           </div>
@@ -101,66 +100,63 @@ export function CloudRegionSwitch({
   );
 }
 
-const DataRegionInfo = () => (
-  <Dialog>
-    <DialogTrigger asChild>
-      <a
-        href="#"
-        className="text-primary-accent hover:text-hover-primary-accent ml-1 text-xs"
-        title="What is this?"
-        tabIndex={-1}
-      >
-        (what is this?)
-      </a>
-    </DialogTrigger>
-    <DialogContent>
-      <DialogHeader>
-        <DialogTitle>Data Regions</DialogTitle>
-      </DialogHeader>
-      <DialogBody>
-        <DialogDescription className="flex flex-col gap-2">
-          <p>Langfuse Cloud is available in four data regions:</p>
-          <ul className="list-disc pl-5">
-            <li>US: Oregon (AWS us-west-2)</li>
-            <li>EU: Ireland (AWS eu-west-1)</li>
-            <li>JP: Tokyo (AWS ap-northeast-1)</li>
-            <li>
-              HIPAA: Oregon (AWS us-west-2) - HIPAA-compliant region (available
-              with Pro and Teams plans)
-            </li>
-          </ul>
-          <p>
-            Regions are strictly separated, and no data is shared across
-            regions. Choosing a region close to you can help improve speed and
-            comply with local data residency laws and privacy regulations.
-          </p>
-          <p>
-            You can have accounts in multiple regions. Each region requires a
-            separate subscription.
-          </p>
-          <p>
-            Learn more about{" "}
-            <a
-              href="https://langfuse.com/security/data-regions"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-primary-accent underline"
-            >
-              data regions
-            </a>{" "}
-            and{" "}
-            <a
-              href="https://langfuse.com/docs/data-security-privacy"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-primary-accent underline"
-            >
-              data security & privacy
-            </a>
-            .
-          </p>
-        </DialogDescription>
-      </DialogBody>
-    </DialogContent>
-  </Dialog>
-);
+const DataRegionInfo = () => {
+  const t = useTranslations("auth.cloudRegion");
+
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <a
+          href="#"
+          className="text-primary-accent hover:text-hover-primary-accent ml-1 text-xs"
+          title={t("whatIsThis")}
+          tabIndex={-1}
+        >
+          {t("whatIsThis")}
+        </a>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t("dialogTitle")}</DialogTitle>
+        </DialogHeader>
+        <DialogBody>
+          <DialogDescription className="flex flex-col gap-2">
+            <p>{t("available")}</p>
+            <ul className="list-disc pl-5">
+              <li>US: Oregon (AWS us-west-2)</li>
+              <li>EU: Ireland (AWS eu-west-1)</li>
+              <li>JP: Tokyo (AWS ap-northeast-1)</li>
+              <li>{t("hipaaRegion")}</li>
+            </ul>
+            <p>{t("separated")}</p>
+            <p>{t("multiple")}</p>
+            <p>
+              {t.rich("learnMore", {
+                dataRegions: (chunks) => (
+                  <a
+                    href="https://langfuse.com/security/data-regions"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-primary-accent underline"
+                  >
+                    {chunks}
+                  </a>
+                ),
+                dataSecurity: (chunks) => (
+                  <a
+                    href="https://langfuse.com/docs/data-security-privacy"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-primary-accent underline"
+                  >
+                    {chunks}
+                  </a>
+                ),
+              })}
+            </p>
+          </DialogDescription>
+        </DialogBody>
+      </DialogContent>
+    </Dialog>
+  );
+};

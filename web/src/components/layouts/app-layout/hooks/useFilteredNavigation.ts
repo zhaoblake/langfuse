@@ -5,6 +5,7 @@
 
 import { useRouter } from "next/router";
 import { useMemo } from "react";
+import { useTranslations } from "next-intl";
 import type { Session, User } from "next-auth";
 import { useEntitlements } from "@/src/features/entitlements/hooks";
 import { useUiCustomization } from "@/src/ee/features/ui-customization/useUiCustomization";
@@ -81,6 +82,7 @@ export function useFilteredNavigation(
   organization: Organization,
 ) {
   const router = useRouter();
+  const t = useTranslations("navigation");
   const entitlements = useEntitlements();
   const uiCustomization = useUiCustomization();
   const { isLangfuseCloud, region } = useLangfuseCloudRegion();
@@ -138,6 +140,11 @@ export function useFilteredNavigation(
 
       return {
         ...route,
+        title: route.i18nKey ? t(`routes.${route.i18nKey}`) : route.title,
+        label:
+          typeof route.label === "string" && route.labelI18nKey
+            ? t(`labels.${route.labelI18nKey}`)
+            : route.label,
         url,
         isActive: isPathActive(route.pathname, router.pathname),
         items: items && items.length > 0 ? items : undefined,
@@ -166,5 +173,11 @@ export function useFilteredNavigation(
         ...secondaryNavigation.flattened,
       ],
     };
-  }, [filteredRoutes, routerProjectId, routerOrganizationId, router.pathname]);
+  }, [
+    filteredRoutes,
+    routerProjectId,
+    routerOrganizationId,
+    router.pathname,
+    t,
+  ]);
 }

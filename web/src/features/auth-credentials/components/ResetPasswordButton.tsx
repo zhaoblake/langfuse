@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { z } from "zod";
 import { usePostHogClientCapture } from "@/src/features/posthog-analytics/usePostHogClientCapture";
 import { env } from "@/src/env.mjs";
+import { useTranslations } from "next-intl";
 
 export function RequestResetPasswordEmailButton({
   email,
@@ -24,6 +25,8 @@ export function RequestResetPasswordEmailButton({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const session = useSession();
   const capture = usePostHogClientCapture();
+  const t = useTranslations("auth.resetPassword");
+  const tSignIn = useTranslations("auth.signIn");
 
   useEffect(() => {
     const isValidEmail = z.email().safeParse(email).success;
@@ -46,16 +49,14 @@ export function RequestResetPasswordEmailButton({
       });
       if (res?.error) {
         setErrorMessage(
-          res.error === "AccessDenied"
-            ? "This email is not associated with any account."
-            : res.error,
+          res.error === "AccessDenied" ? t("emailNotAssociated") : res.error,
         );
       } else if (res?.ok) {
         setIsEmailSent(true);
       }
     } catch (error) {
       console.error("Error sending reset password email:", error);
-      setErrorMessage("An unexpected error occurred. Please try again.");
+      setErrorMessage(tSignIn("unexpectedError"));
     } finally {
       setIsLoading(false);
     }
@@ -76,7 +77,7 @@ export function RequestResetPasswordEmailButton({
       window.location.href = url;
     } catch (error) {
       console.error("Error verifying code:", error);
-      setErrorMessage("An unexpected error occurred. Please try again.");
+      setErrorMessage(tSignIn("unexpectedError"));
     } finally {
       setIsLoading(false);
     }
@@ -87,7 +88,7 @@ export function RequestResetPasswordEmailButton({
       {isEmailSent ? (
         <div>
           <label htmlFor="otp-code" className="mb-2 block text-sm font-medium">
-            Check your inbox for the code
+            {t("checkInbox")}
           </label>
           <Input
             id="otp-code"
@@ -96,7 +97,7 @@ export function RequestResetPasswordEmailButton({
             maxLength={6}
             value={code}
             onChange={(e) => setCode(e.target.value.trim())}
-            placeholder="One time passcode"
+            placeholder={t("otpPlaceholder")}
             className="mb-8 w-full"
           />
           <Button
@@ -106,7 +107,7 @@ export function RequestResetPasswordEmailButton({
             disabled={!code || code.length !== 6}
             variant={variant}
           >
-            Verify code
+            {t("verifyCode")}
           </Button>
         </div>
       ) : (
@@ -118,8 +119,8 @@ export function RequestResetPasswordEmailButton({
           variant={variant}
         >
           {session.status === "authenticated"
-            ? "Verify email to change password"
-            : "Request password reset"}
+            ? t("verifyEmailToChange")
+            : t("requestReset")}
         </Button>
       )}
       {errorMessage && (

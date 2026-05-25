@@ -4,9 +4,11 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
 import { ErrorPageWithSentry } from "@/src/components/error-page";
 import { Spinner } from "@/src/components/layouts/spinner";
+import { useTranslations } from "next-intl";
 
 export default function SSOInitiate() {
   const router = useRouter();
+  const t = useTranslations("auth.ssoInitiate");
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -19,7 +21,7 @@ export default function SSOInitiate() {
 
     // If provider is missing or empty, show error
     if (!provider || provider === "") {
-      setError("No SSO provider specified. Please contact your administrator.");
+      setError(t("missingProvider"));
       return;
     }
 
@@ -31,22 +33,18 @@ export default function SSOInitiate() {
       })
       .catch((error) => {
         console.error("SSO initiation error:", error);
-        setError(
-          error instanceof Error
-            ? error.message
-            : "Failed to initiate SSO sign-in. Please try again or contact support.",
-        );
+        setError(error instanceof Error ? error.message : t("failed"));
       });
-  }, [router.isReady, router.query.provider]);
+  }, [router.isReady, router.query.provider, t]);
 
   // Show error page if sign-in failed
   if (error) {
     return (
       <>
         <Head>
-          <title>Sign-in Error | Langfuse</title>
+          <title>{t("errorTitle")} | Langfuse</title>
         </Head>
-        <ErrorPageWithSentry title="SSO Sign-in Failed" message={error} />
+        <ErrorPageWithSentry title={t("failedTitle")} message={error} />
       </>
     );
   }
@@ -55,9 +53,9 @@ export default function SSOInitiate() {
   return (
     <>
       <Head>
-        <title>Signing in | Langfuse</title>
+        <title>{t("signingIn")} | Langfuse</title>
       </Head>
-      <Spinner message="Redirecting to your identity provider..." />
+      <Spinner message={t("redirecting")} />
     </>
   );
 }

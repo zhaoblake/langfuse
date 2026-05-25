@@ -2,20 +2,10 @@ import { env } from "@/src/env.mjs";
 import { isEmailVerificationRequired } from "@/src/features/auth-credentials/lib/credentialsUtils";
 import { validateSignupEligibility } from "@/src/features/auth-credentials/server/signupApiHandler";
 import { createProjectMembershipsOnSignup } from "@/src/features/auth/lib/createProjectMembershipsOnSignup";
+import { verifiedSignupSchema } from "@/src/features/auth/lib/signupSchema";
 import { prisma } from "@langfuse/shared/src/db";
 import { logger } from "@langfuse/shared/src/server";
 import type { NextApiRequest, NextApiResponse } from "next";
-import { z } from "zod/v4";
-import { noUrlCheck, StringNoHTMLNonEmpty } from "@langfuse/shared";
-
-const signupVerifySchema = z.object({
-  email: z.email(),
-  name: StringNoHTMLNonEmpty.refine((value) => noUrlCheck(value), {
-    message: "Input should not contain a URL",
-  }).refine((value) => /^[a-zA-Z0-9\s]+$/.test(value), {
-    message: "Name can only contain letters, numbers, and spaces",
-  }),
-});
 
 export default async function handler(
   req: NextApiRequest,
@@ -34,7 +24,7 @@ export default async function handler(
     return;
   }
 
-  const parsed = signupVerifySchema.safeParse(req.body);
+  const parsed = verifiedSignupSchema.safeParse(req.body);
   if (!parsed.success) {
     res
       .status(422)

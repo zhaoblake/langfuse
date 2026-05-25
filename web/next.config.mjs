@@ -5,6 +5,7 @@
 await import("./src/env.mjs");
 import { withSentryConfig } from "@sentry/nextjs";
 import { env } from "./src/env.mjs";
+import { i18nRouting } from "./i18n.locales.mjs";
 
 /**
  * CSP headers
@@ -94,8 +95,8 @@ const nextConfig = {
    * @see https://github.com/vercel/next.js/issues/41980
    */
   i18n: {
-    locales: ["en"],
-    defaultLocale: "en",
+    locales: i18nRouting.locales,
+    defaultLocale: i18nRouting.defaultLocale,
   },
   output: "standalone",
 

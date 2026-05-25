@@ -9,6 +9,7 @@ import {
   useTopBannerRegistration,
 } from "@/src/features/top-banner";
 import { useV4Beta } from "@/src/features/events/hooks/useV4Beta";
+import { useTranslations } from "next-intl";
 
 const CHANGELOG_URL =
   "https://langfuse.com/changelog/2026-03-10-simplify-for-scale";
@@ -24,6 +25,7 @@ export function V4EnabledBanner() {
     DISMISSED_STORAGE_KEY,
     false,
   );
+  const t = useTranslations("v4Preview");
   const bannerRef = useRef<HTMLDivElement>(null);
 
   const isAuthenticated = session.status === "authenticated";
@@ -64,17 +66,14 @@ export function V4EnabledBanner() {
       <div className="flex items-center gap-2 py-1.5 pl-3">
         <ZapIcon className="h-4 w-4 shrink-0" />
         <p className="flex flex-1 flex-row gap-1 text-sm">
-          <span className="font-semibold">
-            Faster Langfuse experience enabled (preview).
-          </span>{" "}
-          Missing real-time data? Upgrade your Langfuse SDK to the latest major
-          version.{" "}
+          <span className="font-semibold">{t("bannerTitle")}</span>{" "}
+          {t("bannerMessage")}{" "}
           <Link
             href={CHANGELOG_URL}
             target="_blank"
             className="flex flex-row items-center gap-1 underline underline-offset-2"
           >
-            Learn more
+            {t("learnMore")}
             <ExternalLink className="h-3 w-3" />
           </Link>
         </p>
@@ -83,8 +82,8 @@ export function V4EnabledBanner() {
           size="sm"
           className="h-6 w-6 p-0"
           onClick={dismissBanner}
-          aria-label="Dismiss Preview (fast) banner"
-          title="Dismiss"
+          aria-label={t("dismissAriaLabel")}
+          title={t("dismiss")}
         >
           <X className="h-4 w-4" />
         </Button>

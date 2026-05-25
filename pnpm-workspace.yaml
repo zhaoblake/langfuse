@@ -26,6 +26,8 @@ allowBuilds:
   prisma: false
   protobufjs: false
   "@datadog/pprof": false
+  "@parcel/watcher": false
+  "@swc/core": false
 overrides:
   zod: 4.3.6
   nanoid: ^3.3.8

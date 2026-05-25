@@ -3,11 +3,13 @@ import { Bot } from "lucide-react";
 import { SidebarMenuButton, useSidebar } from "@/src/components/ui/sidebar";
 import { useInAppAiAgent } from "@/src/features/in-app-agent/components/InAppAiAgentProvider";
 import { useSupportDrawer } from "@/src/features/support-chat/SupportDrawerProvider";
+import { useTranslations } from "next-intl";
 
 export const InAppAiAgentButton = () => {
   const { isAvailable, setOpen } = useInAppAiAgent();
   const { setOpen: setSupportDrawerOpen } = useSupportDrawer();
   const { isMobile, setOpenMobile: setOpenMobileSidebar } = useSidebar();
+  const t = useTranslations("navigation.routes");
 
   if (!isAvailable) {
     return null;
@@ -35,7 +37,7 @@ export const InAppAiAgentButton = () => {
       }}
     >
       <Bot className="h-4 w-4" />
-      AI Assistant
+      {t("aiAssistant")}
     </SidebarMenuButton>
   );
 };

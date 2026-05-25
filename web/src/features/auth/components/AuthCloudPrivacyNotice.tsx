@@ -1,33 +1,43 @@
-import { env } from "@/src/env.mjs";
+import { useTranslations } from "next-intl";
+import { useLangfuseCloudRegion } from "@/src/features/organizations/hooks";
 
-export const CloudPrivacyNotice = ({ action }: { action: string }) =>
-  env.NEXT_PUBLIC_LANGFUSE_CLOUD_REGION !== undefined ? (
+export const CloudPrivacyNotice = ({ action }: { action: string }) => {
+  const t = useTranslations("auth.privacy");
+  const { isLangfuseCloud } = useLangfuseCloudRegion();
+
+  return isLangfuseCloud ? (
     <div className="text-muted-foreground mx-auto mt-10 max-w-lg text-center text-xs">
-      By {action} you are agreeing to our{" "}
-      <a
-        href="https://langfuse.com/terms"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="italic"
-      >
-        Terms and Conditions
-      </a>
-      ,{" "}
-      <a
-        href="https://langfuse.com/privacy"
-        rel="noopener noreferrer"
-        className="italic"
-      >
-        Privacy Policy
-      </a>
-      , and{" "}
-      <a
-        href="https://langfuse.com/cookie-policy"
-        rel="noopener noreferrer"
-        className="italic"
-      >
-        Cookie Policy
-      </a>
-      . You also confirm that the entered data is accurate.
+      {t.rich("notice", {
+        action,
+        terms: (chunks) => (
+          <a
+            href="https://langfuse.com/terms"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="italic"
+          >
+            {chunks}
+          </a>
+        ),
+        privacy: (chunks) => (
+          <a
+            href="https://langfuse.com/privacy"
+            rel="noopener noreferrer"
+            className="italic"
+          >
+            {chunks}
+          </a>
+        ),
+        cookie: (chunks) => (
+          <a
+            href="https://langfuse.com/cookie-policy"
+            rel="noopener noreferrer"
+            className="italic"
+          >
+            {chunks}
+          </a>
+        ),
+      })}
     </div>
   ) : null;
+};
